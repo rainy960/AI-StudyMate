@@ -23,13 +23,10 @@ from ui.components import (
 from ui.styles import inject_custom_styles
 from utils.ai_assistant import (
     ask_pdf_question,
-    clear_api_key_locally,
     create_flashcards,
     create_interactive_quiz,
     explain_pdf_concept,
-    has_api_key,
     run_study_tool,
-    save_api_key_locally,
 )
 from utils.exporters import export_as_json, export_as_markdown, export_as_txt
 from utils.pdf_extractor import extract_text_from_pdf, get_pdf_page_count
@@ -48,33 +45,6 @@ if not st.session_state.get("db_initialized"):
 
 inject_custom_styles()
 render_hero()
-
-
-def render_ai_engine_selector(tab_id: str) -> str | None:
-    """Require/display Gemini API key across tabs and persist it locally in .env."""
-    saved_key = st.session_state.get("gemini_api_key", "").strip()
-    if has_api_key(saved_key):
-        col_lbl, col_reset = st.columns([3, 1], vertical_alignment="center")
-        with col_lbl:
-            st.caption("⚡ AI Engine: **Gemini AI + FAISS**")
-        with col_reset:
-            if st.button("Change Key", key=f"use_local_{tab_id}", use_container_width=True):
-                st.session_state.pop("gemini_api_key", None)
-                clear_api_key_locally()
-                st.rerun()
-        return saved_key or None
-
-    entered = st.text_input(
-        "🔑 Enter Gemini API Key (saved locally on localhost)",
-        type="password",
-        placeholder="Paste your Gemini API key once — applies to all AI tabs...",
-        key=f"opt_key_{tab_id}",
-    ).strip()
-    if entered:
-        st.session_state["gemini_api_key"] = entered
-        save_api_key_locally(entered)
-        st.rerun()
-    return None
 
 uploaded_files = st.file_uploader(
     "Upload your study PDF(s)",
@@ -226,8 +196,9 @@ if uploaded_files:
                     render_page_bubble(page_data, search_query)
 
         with tab_chat:
-            active_api_key = render_ai_engine_selector("chat")
-            col_scope, col_clear = st.columns([3, 1], vertical_alignment="center")
+            col_engine, col_scope, col_clear = st.columns([2, 1.5, 1], vertical_alignment="center")
+            with col_engine:
+                st.caption("⚡ AI Engine: **Gemini AI + FAISS**")
             with col_scope:
                 search_all = st.checkbox(
                     "Search all extracted PDFs",
@@ -250,7 +221,6 @@ if uploaded_files:
                             question,
                             filename=active_file.name,
                             docs_map=docs_by_name if search_all and docs_by_name else None,
-                            api_key=active_api_key,
                         )
                     except Exception as exc:
                         answer = f"⚠️ {exc}"
@@ -264,7 +234,7 @@ if uploaded_files:
                     st.markdown(pair["answer"])
 
         with tab_study:
-            study_api_key = render_ai_engine_selector("study")
+            st.caption("⚡ AI Engine: **Gemini AI + FAISS**")
 
             tools = [
                 ("📝 Summarize", "Summarize PDF"),
@@ -283,7 +253,6 @@ if uploaded_files:
                                         extracted_data,
                                         filename=active_file.name,
                                         limit=8,
-                                        api_key=study_api_key,
                                     )
                                     st.session_state.setdefault("flashcard_sets", {})[file_token] = cards
                                     st.session_state.setdefault("study_view", {})[file_token] = "flashcards"
@@ -296,7 +265,6 @@ if uploaded_files:
                                         extracted_data,
                                         tool_name,
                                         filename=active_file.name,
-                                        api_key=study_api_key,
                                     )
                                     st.session_state.setdefault("study_results", {})[file_token] = (
                                         tool_name,
@@ -314,7 +282,6 @@ if uploaded_files:
                                 extracted_data,
                                 filename=active_file.name,
                                 num_questions=5,
-                                api_key=study_api_key,
                             )
                             seq = st.session_state.get("quiz_seq", 0) + 1
                             st.session_state["quiz_seq"] = seq
@@ -345,7 +312,6 @@ if uploaded_files:
                                     concept_query,
                                     filename=active_file.name,
                                     docs_map=docs_by_name if len(docs_by_name) > 1 else None,
-                                    api_key=study_api_key,
                                 )
                                 st.session_state.setdefault("study_results", {})[file_token] = (
                                     f"Simple Explanation: {concept_query}",
