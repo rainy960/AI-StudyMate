@@ -30,7 +30,7 @@ def render_hero() -> None:
                 <span class="hero-dot" aria-hidden="true"></span>
                 <span>Intelligent Document Workspace</span>
             </div>
-            <div class="hero-title">AI PDF Reader</div>
+            <div class="hero-title">AI StudyMate | AI PDF Reader</div>
             <div class="hero-subtitle">
                 Drop in any PDF to extract clean, page-indexed text inside a calm, distraction-free workspace.
             </div>
