@@ -1,3 +1,4 @@
+from datetime import datetime
 import sqlite3
 from pathlib import Path
 
@@ -52,16 +53,18 @@ def save_quiz_attempt(filename: str, results: list[dict]) -> int:
     score = sum(1 for r in results if r["is_correct"])
     percentage = round((score / total) * 100.0, 1) if total > 0 else 0.0
 
+    now_local = datetime.now().strftime("%Y-%m-%d %I:%M %p")
+
     with _get_conn() as conn:
         cur = conn.execute(
-            "INSERT INTO quiz_attempts (filename, score, total, percentage) VALUES (?, ?, ?, ?)",
-            (filename, score, total, percentage),
+            "INSERT INTO quiz_attempts (filename, score, total, percentage, created_at) VALUES (?, ?, ?, ?, ?)",
+            (filename, score, total, percentage, now_local),
         )
         attempt_id = int(cur.lastrowid)
         conn.executemany(
-            "INSERT INTO topic_results (attempt_id, topic, is_correct, question) VALUES (?, ?, ?, ?)",
+            "INSERT INTO topic_results (attempt_id, topic, is_correct, question, created_at) VALUES (?, ?, ?, ?, ?)",
             [
-                (attempt_id, r["topic"], 1 if r["is_correct"] else 0, r["question"])
+                (attempt_id, r["topic"], 1 if r["is_correct"] else 0, r["question"], now_local)
                 for r in results
             ],
         )
