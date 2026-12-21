@@ -35,10 +35,21 @@ STUDY_PROMPTS = {
 
 
 def resolve_api_key(override_key: str | None = None) -> str:
-    """Return user-provided API key or fall back to GEMINI_API_KEY in environment."""
+    """Return GEMINI_API_KEY from override, environment/.env, or Streamlit Secrets."""
     if override_key and override_key.strip():
         return override_key.strip()
-    return (os.getenv("GEMINI_API_KEY") or "").strip()
+    env_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if env_key:
+        return env_key
+    try:
+        import streamlit as st
+
+        secret_key = str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+        if secret_key:
+            return secret_key
+    except Exception:
+        pass
+    return ""
 
 
 def has_api_key(override_key: str | None = None) -> bool:
