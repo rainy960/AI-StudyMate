@@ -59,4 +59,6 @@ An AI-powered PDF Assistant that helps users understand, summarize, and interact
 
 ## 👩‍💻 Author
 
+**Tamanna Arya**
+
 
