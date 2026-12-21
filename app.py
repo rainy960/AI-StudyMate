@@ -51,33 +51,29 @@ render_hero()
 
 
 def render_ai_engine_selector(tab_id: str) -> str | None:
-    """Show active AI mode (Built-in Local AI by default, optional Gemini Cloud AI)."""
+    """Require/display Gemini API key across tabs and persist it locally in .env."""
     saved_key = st.session_state.get("gemini_api_key", "").strip()
-    using_cloud = has_api_key(saved_key)
-
-    if using_cloud:
+    if has_api_key(saved_key):
         col_lbl, col_reset = st.columns([3, 1], vertical_alignment="center")
         with col_lbl:
-            st.caption("⚡ AI Engine: **Gemini Cloud AI + FAISS** *(with Local AI fallback)*")
+            st.caption("⚡ AI Engine: **Gemini AI + FAISS**")
         with col_reset:
-            if st.button("Use Local AI", key=f"use_local_{tab_id}", use_container_width=True):
+            if st.button("Change Key", key=f"use_local_{tab_id}", use_container_width=True):
                 st.session_state.pop("gemini_api_key", None)
                 clear_api_key_locally()
                 st.rerun()
         return saved_key or None
 
-    st.caption("🤖 AI Engine: **Built-in Local AI + FAISS** *(Offline — Default)*")
-    with st.expander("⚡ Optional: Add Gemini API Key for Cloud LLM + Dense Embeddings"):
-        entered = st.text_input(
-            "Gemini API Key (saved locally on localhost, never pushed to GitHub)",
-            type="password",
-            placeholder="Optional — paste Gemini API key...",
-            key=f"opt_key_{tab_id}",
-        ).strip()
-        if entered:
-            st.session_state["gemini_api_key"] = entered
-            save_api_key_locally(entered)
-            st.rerun()
+    entered = st.text_input(
+        "🔑 Enter Gemini API Key (saved locally on localhost)",
+        type="password",
+        placeholder="Paste your Gemini API key once — applies to all AI tabs...",
+        key=f"opt_key_{tab_id}",
+    ).strip()
+    if entered:
+        st.session_state["gemini_api_key"] = entered
+        save_api_key_locally(entered)
+        st.rerun()
     return None
 
 uploaded_files = st.file_uploader(
@@ -247,14 +243,17 @@ if uploaded_files:
 
             question = st.chat_input("Ask anything about your PDF(s)...")
             if question:
-                with st.spinner("Searching FAISS index..."):
-                    answer = ask_pdf_question(
-                        extracted_data,
-                        question,
-                        filename=active_file.name,
-                        docs_map=docs_by_name if search_all and docs_by_name else None,
-                        api_key=active_api_key,
-                    )
+                with st.spinner("Searching FAISS index with Gemini..."):
+                    try:
+                        answer = ask_pdf_question(
+                            extracted_data,
+                            question,
+                            filename=active_file.name,
+                            docs_map=docs_by_name if search_all and docs_by_name else None,
+                            api_key=active_api_key,
+                        )
+                    except Exception as exc:
+                        answer = f"⚠️ {exc}"
                 chat_pairs.insert(0, {"question": question, "answer": answer})
                 st.rerun()
 
@@ -278,37 +277,56 @@ if uploaded_files:
                 with col:
                     if st.button(btn_label, key=f"tool_{tool_name}", use_container_width=True):
                         if tool_name == "Flashcards":
-                            cards = create_flashcards(extracted_data, filename=active_file.name, limit=8)
-                            st.session_state.setdefault("flashcard_sets", {})[file_token] = cards
-                            st.session_state.setdefault("study_view", {})[file_token] = "flashcards"
+                            with st.spinner("Generating Flashcards with Gemini..."):
+                                try:
+                                    cards = create_flashcards(
+                                        extracted_data,
+                                        filename=active_file.name,
+                                        limit=8,
+                                        api_key=study_api_key,
+                                    )
+                                    st.session_state.setdefault("flashcard_sets", {})[file_token] = cards
+                                    st.session_state.setdefault("study_view", {})[file_token] = "flashcards"
+                                except Exception as exc:
+                                    st.error(f"⚠️ {exc}")
                         else:
                             with st.spinner(f"Generating {tool_name}..."):
-                                result = run_study_tool(
-                                    extracted_data,
-                                    tool_name,
-                                    filename=active_file.name,
-                                    api_key=study_api_key,
-                                )
-                                st.session_state.setdefault("study_results", {})[file_token] = (
-                                    tool_name,
-                                    result,
-                                )
-                                st.session_state.setdefault("study_view", {})[file_token] = "tool"
+                                try:
+                                    result = run_study_tool(
+                                        extracted_data,
+                                        tool_name,
+                                        filename=active_file.name,
+                                        api_key=study_api_key,
+                                    )
+                                    st.session_state.setdefault("study_results", {})[file_token] = (
+                                        tool_name,
+                                        result,
+                                    )
+                                    st.session_state.setdefault("study_view", {})[file_token] = "tool"
+                                except Exception as exc:
+                                    st.error(f"⚠️ {exc}")
 
             with cols[-1]:
                 if st.button("❓ New Quiz", key=f"new_quiz_{file_token}", use_container_width=True):
-                    quiz_items = create_interactive_quiz(
-                        extracted_data, filename=active_file.name, num_questions=5
-                    )
-                    seq = st.session_state.get("quiz_seq", 0) + 1
-                    st.session_state["quiz_seq"] = seq
-                    quiz_id = f"{file_token}:{seq}"
-                    st.session_state.setdefault("active_quizzes", {})[file_token] = {
-                        "id": quiz_id,
-                        "items": quiz_items,
-                    }
-                    st.session_state.pop(f"quiz_submitted_{file_token}", None)
-                    st.session_state.setdefault("study_view", {})[file_token] = "quiz"
+                    with st.spinner("Generating Quiz with Gemini..."):
+                        try:
+                            quiz_items = create_interactive_quiz(
+                                extracted_data,
+                                filename=active_file.name,
+                                num_questions=5,
+                                api_key=study_api_key,
+                            )
+                            seq = st.session_state.get("quiz_seq", 0) + 1
+                            st.session_state["quiz_seq"] = seq
+                            quiz_id = f"{file_token}:{seq}"
+                            st.session_state.setdefault("active_quizzes", {})[file_token] = {
+                                "id": quiz_id,
+                                "items": quiz_items,
+                            }
+                            st.session_state.pop(f"quiz_submitted_{file_token}", None)
+                            st.session_state.setdefault("study_view", {})[file_token] = "quiz"
+                        except Exception as exc:
+                            st.error(f"⚠️ {exc}")
 
             col_concept_in, col_concept_btn = st.columns([3, 1], vertical_alignment="bottom")
             with col_concept_in:
@@ -320,18 +338,22 @@ if uploaded_files:
             with col_concept_btn:
                 if st.button("💡 Explain", key=f"explain_btn_{file_token}", use_container_width=True):
                     if concept_query:
-                        explanation = explain_pdf_concept(
-                            extracted_data,
-                            concept_query,
-                            filename=active_file.name,
-                            docs_map=docs_by_name if len(docs_by_name) > 1 else None,
-                            api_key=study_api_key,
-                        )
-                        st.session_state.setdefault("study_results", {})[file_token] = (
-                            f"Simple Explanation: {concept_query}",
-                            explanation,
-                        )
-                        st.session_state.setdefault("study_view", {})[file_token] = "tool"
+                        with st.spinner("Generating explanation with Gemini..."):
+                            try:
+                                explanation = explain_pdf_concept(
+                                    extracted_data,
+                                    concept_query,
+                                    filename=active_file.name,
+                                    docs_map=docs_by_name if len(docs_by_name) > 1 else None,
+                                    api_key=study_api_key,
+                                )
+                                st.session_state.setdefault("study_results", {})[file_token] = (
+                                    f"Simple Explanation: {concept_query}",
+                                    explanation,
+                                )
+                                st.session_state.setdefault("study_view", {})[file_token] = "tool"
+                            except Exception as exc:
+                                st.error(f"⚠️ {exc}")
 
             active_view = st.session_state.get("study_view", {}).get(file_token)
             saved_study = st.session_state.get("study_results", {}).get(file_token)
