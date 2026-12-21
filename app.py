@@ -63,33 +63,11 @@ if uploaded_files:
     total_pdf_pages = get_pdf_page_count(active_file)
     file_token = f"{active_file.name}:{active_file.size}"
 
-    col_mode, col_start, col_end, col_btn = st.columns(
-        [2.2, 1, 1, 1.4], vertical_alignment="bottom"
-    )
+    col_mode, col_btn = st.columns([3, 1.4], vertical_alignment="bottom")
     with col_mode:
         extract_mode = st.selectbox(
             "Extraction format",
             ["Plain Text", "Formatted Markdown (pymupdf4llm)"],
-        )
-    with col_start:
-        start_page = int(
-            st.number_input(
-                "From page",
-                min_value=1,
-                max_value=total_pdf_pages,
-                value=1,
-                step=1,
-            )
-        )
-    with col_end:
-        end_page = int(
-            st.number_input(
-                "To page",
-                min_value=1,
-                max_value=total_pdf_pages,
-                value=total_pdf_pages,
-                step=1,
-            )
         )
 
     mode_key = "markdown" if extract_mode.startswith("Formatted") else "text"
@@ -100,12 +78,10 @@ if uploaded_files:
         )
 
     if extract_clicked:
-        with st.spinner("Extracting & indexing pages..."):
+        with st.spinner("Extracting & indexing all pages..."):
             extracted = extract_text_from_pdf(
                 active_file,
                 mode=mode_key,
-                start_page=start_page,
-                end_page=end_page,
             )
             st.session_state.setdefault("docs", {})[file_token] = extracted
             st.session_state.setdefault("docs_by_name", {})[active_file.name] = extracted
