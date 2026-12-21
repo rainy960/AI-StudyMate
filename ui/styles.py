@@ -8,6 +8,11 @@ def inject_custom_styles() -> None:
         <style>
 
         :root {
+            color-scheme: dark;
+            --text-color: #f8fafc;
+            --background-color: #070b14;
+            --secondary-background-color: #0f172a;
+            --primary-color: #6366f1;
             --in-oklab: ;
             --bg-base: #070b14;
             --bg-bubble: rgba(20, 30, 54, 0.66);
@@ -33,6 +38,65 @@ def inject_custom_styles() -> None:
         html, body, [class*="css"] {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             color: var(--text-primary);
+        }
+
+        /* Ensure high-contrast text even when browser/Streamlit is in Light Mode */
+        .stApp p,
+        .stApp li,
+        .stApp h1,
+        .stApp h2,
+        .stApp h3,
+        .stApp h4,
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p,
+        [data-testid="stCheckbox"] label,
+        [data-testid="stCheckbox"] p,
+        [data-testid="stCheckbox"] span,
+        [data-testid="stRadio"] label,
+        [data-testid="stRadio"] p,
+        [data-testid="stRadio"] span {
+            color: var(--text-primary) !important;
+        }
+
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p {
+            color: var(--text-secondary) !important;
+        }
+
+        /* Dark selectbox & dropdown menu regardless of Light/Dark mode */
+        [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+        [data-testid="stSelectbox"] div[data-baseweb="select"] span,
+        [data-testid="stSelectbox"] div[data-baseweb="select"] input {
+            color: var(--text-primary) !important;
+            background-color: rgba(15, 23, 42, 0.85) !important;
+        }
+
+        [data-testid="stSelectbox"] svg {
+            fill: var(--text-secondary) !important;
+            color: var(--text-secondary) !important;
+        }
+
+        [data-baseweb="popover"],
+        [data-baseweb="menu"],
+        ul[role="listbox"] {
+            background-color: #0f172a !important;
+            color: #f8fafc !important;
+            border: 1px solid rgba(148, 163, 184, 0.25) !important;
+            border-radius: 16px !important;
+        }
+
+        ul[role="listbox"] li,
+        [role="option"] {
+            color: #f8fafc !important;
+            background-color: transparent !important;
+        }
+
+        [role="option"]:hover,
+        [aria-selected="true"][role="option"] {
+            background-color: rgba(99, 102, 241, 0.28) !important;
+            color: #ffffff !important;
         }
 
         .stApp {
@@ -700,11 +764,19 @@ def inject_custom_styles() -> None:
         }
 
         [data-testid="stChatInput"] > div,
-        [data-testid="stChatInput"] textarea {
+        [data-testid="stChatInput"] textarea,
+        [data-testid="stChatInput"] input {
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
             color: var(--text-primary) !important;
+            caret-color: #22d3ee !important;
+        }
+
+        [data-testid="stChatInput"] textarea::placeholder,
+        [data-testid="stChatInput"] input::placeholder {
+            color: var(--text-muted) !important;
+            opacity: 1 !important;
         }
 
         [data-testid="stChatInput"] button[data-testid="stChatInputSubmitButton"] {
