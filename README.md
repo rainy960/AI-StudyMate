@@ -22,7 +22,7 @@ An AI-powered PDF Reader that makes reading and understanding PDF documents easi
 
 1. Clone the repository:
 
-   https://github.com/rainy960/AI-PDF-READER.git
+   https://github.com/rainy960/AI-StudyMate.git
 
 2. Navigate to the project directory:
 
