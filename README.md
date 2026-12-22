@@ -38,7 +38,7 @@ An AI-powered PDF Reader that makes reading and understanding PDF documents easi
 
 # AI PDF Reader
 
-🚀 **Live Demo:** [Click Here to Open AI PDF Reader](https://appliedaiday1-srjau45wdppb7jdc5xbxvf.streamlit.app/)
+🚀 [🚀 Live Demo – AI StudyMate](https://ai-studymate-arya.streamlit.app/)
 
 An AI-powered PDF Assistant that helps users understand, summarize, and interact with PDF documents.
    
